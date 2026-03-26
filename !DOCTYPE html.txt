@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DISC Individual - Análisis Estratégico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #f1f5f9; font-family: 'Inter', sans-serif; color: #1e293b; }
+
+        .chart-container {
+            position: relative;
+            width: 480px;
+            height: 720px;
+            background: white;
+            border-radius: 24px;
+            padding: 40px 60px 100px 60px;
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .graph-area {
+            position: relative;
+            height: 525px;
+            margin-top: 60px;
+            border: 1px solid #f1f5f9;
+        }
+
+        .franjas-bg {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 0;
+        }
+
+        .franja-row {
+            flex: 1;
+            width: 100%;
+            border-bottom: 1px solid #f1f5f9;
+            position: relative;
+        }
+
+        .franja-row:last-child { border-bottom: none; }
+
+        .franja-row:nth-child(4) {
+            background-color: #f1f5f9;
+            border-top: 1px dashed #cbd5e1;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .axes-grid {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: space-between;
+            z-index: 2;
+        }
+
+        .v-axis-line {
+            width: 2px;
+            height: 100%;
+            background-color: #e2e8f0;
+            position: relative;
+        }
+
+        .axis-header {
+            position: absolute;
+            top: -55px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 900;
+            font-size: 22px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .scale-labels {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .label-item {
+            position: absolute;
+            left: 6px;
+            font-size: 9px;
+            font-weight: 800;
+            color: #94a3b8;
+            transform: translateY(-50%);
+            white-space: nowrap;
+        }
+
+        .data-point {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: white;
+            border: 3px solid #0f172a;
+            border-radius: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 40;
+            transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .point-tag {
+            position: absolute;
+            left: 18px;
+            top: -6px;
+            font-size: 11px;
+            font-weight: 900;
+            color: white;
+            background: #0f172a;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        #connector-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        .footer-brand {
+            position: absolute;
+            bottom: 25px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+        }
+
+        .brand-pill {
+            background: #1e1b4b;
+            color: #fbce07;
+            padding: 8px 24px;
+            border-radius: 12px;
+            font-weight: 900;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: inline-block;
+        }
+
+        .analysis-card {
+            background: white;
+            border-radius: 24px;
+            padding: 28px;
+            border: 1px solid #e2e8f0;
+            margin-top: 24px;
+        }
+
+        .input-number::-webkit-inner-spin-button, 
+        .input-number::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+
+        .factor-tag {
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body class="p-6 md:p-12">
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 xl:grid-cols-2 gap-12 items-start">
+        
+        <!-- PANEL DE ENTRADA -->
+        <div class="space-y-6">
+            <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border border-slate-100">
+                <header class="flex justify-between items-start mb-8">
+                    <div>
+                        <h1 class="text-3xl font-black text-slate-900 tracking-tight">ANALIZADOR DISC</h1>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mt-2">Medición del Estilo Público</p>
+                    </div>
+                    <button onclick="resetValues()" class="bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 p-3 rounded-2xl transition-all flex items-center gap-2 text-xs font-black uppercase tracking-widest">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Reiniciar
+                    </button>
+                </header>
+
+                <div class="grid grid-cols-2 gap-6 mb-4">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black text-rose-600 uppercase tracking-widest">D (+24 a -24)</label>
+                        <input type="number" id="in-D" value="0" min="-24" max="24" oninput="updateGraph()" 
+                            class="input-number w-full text-center text-2xl font-black p-4 bg-rose-50 border-2 border-rose-100 rounded-3xl focus:border-rose-500 outline-none transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black text-amber-500 uppercase tracking-widest">I (+24 a -24)</label>
+                        <input type="number" id="in-I" value="0" min="-24" max="24" oninput="updateGraph()" 
+                            class="input-number w-full text-center text-2xl font-black p-4 bg-amber-50 border-2 border-amber-100 rounded-3xl focus:border-amber-500 outline-none transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest">S (+24 a -24)</label>
+                        <input type="number" id="in-S" value="0" min="-24" max="24" oninput="updateGraph()" 
+                            class="input-number w-full text-center text-2xl font-black p-4 bg-emerald-50 border-2 border-emerald-100 rounded-3xl focus:border-emerald-500 outline-none transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black text-blue-600 uppercase tracking-widest">C (+24 a -24)</label>
+                        <input type="number" id="in-C" value="0" min="-24" max="24" oninput="updateGraph()" 
+                            class="input-number w-full text-center text-2xl font-black p-4 bg-blue-50 border-2 border-blue-100 rounded-3xl focus:border-blue-500 outline-none transition-all">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ANALISIS DINÁMICO -->
+            <div id="auto-analysis" class="analysis-card shadow-lg">
+                <!-- Resultados por Letra -->
+                <div class="mb-8">
+                    <h2 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-slate-300 rounded-full"></span> Análisis de Factores Individuales
+                    </h2>
+                    <div id="letter-results" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <!-- Generado por JS -->
+                    </div>
+                </div>
+
+                <!-- Argumentación del Perfil -->
+                <div class="pt-6 border-t border-slate-100">
+                    <h2 class="text-xl font-black text-indigo-900 mb-4 flex items-center gap-2">
+                        <span class="bg-indigo-600 text-white p-1.5 rounded-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </span>
+                        Interpretación Estratégica
+                    </h2>
+                    <div id="profile-argument" class="bg-indigo-50 p-6 rounded-2xl border border-indigo-100 text-sm leading-relaxed text-indigo-900">
+                        <!-- Generado por JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GRÁFICA -->
+        <div class="flex flex-col items-center sticky top-12">
+            <div class="chart-container">
+                <div class="graph-area">
+                    <div class="franjas-bg">
+                        <div class="franja-row"></div><div class="franja-row"></div><div class="franja-row"></div>
+                        <div class="franja-row"></div><div class="franja-row"></div><div class="franja-row"></div>
+                        <div class="franja-row"></div>
+                    </div>
+                    <div class="axes-grid">
+                        <div class="v-axis-line"><div class="axis-header bg-rose-600">D</div><div class="scale-labels" id="labels-D"></div><div id="point-D" class="data-point"><span class="point-tag" id="val-D"></span></div></div>
+                        <div class="v-axis-line"><div class="axis-header bg-amber-400">I</div><div class="scale-labels" id="labels-I"></div><div id="point-I" class="data-point"><span class="point-tag" id="val-I"></span></div></div>
+                        <div class="v-axis-line"><div class="axis-header bg-emerald-500">S</div><div class="scale-labels" id="labels-S"></div><div id="point-S" class="data-point"><span class="point-tag" id="val-S"></span></div></div>
+                        <div class="v-axis-line"><div class="axis-header bg-blue-600">C</div><div class="scale-labels" id="labels-C"></div><div id="point-C" class="data-point"><span class="point-tag" id="val-C"></span></div></div>
+                    </div>
+                    <svg id="connector-svg"><path id="path-line" d="" fill="none" stroke="#0f172a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /></svg>
+                </div>
+                <div class="footer-brand"><div class="brand-pill">Serious Game</div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const franjasData = {
+            D: [{ f: 1, v: [24, 20, 12, 9] }, { f: 2, v: [8, 7, 6] }, { f: 3, v: [5, 4, 3, 2] }, { f: 4, v: [1, 0] }, { f: 5, v: [-1, -2, -3] }, { f: 6, v: [-4, -5, -6, -7] }, { f: 7, v: [-8, -11, -19, -24] }],
+            I: [{ f: 1, v: [24, 17, 10] }, { f: 2, v: [7, 6, 5, 4] }, { f: 3, v: [4, 3, 2] }, { f: 4, v: [1, 0, -1] }, { f: 5, v: [-2, -3] }, { f: 6, v: [-4, -5, -6, -7] }, { f: 7, v: [-8, -11, -21, -24] }],
+            S: [{ f: 1, v: [24, 21, 10, 8] }, { f: 2, v: [7, 6, 5, 4] }, { f: 3, v: [3, 2, 1, 0] }, { f: 4, v: [-1, -2, -3] }, { f: 5, v: [-4, -5, -6] }, { f: 6, v: [-7, -8, -9, -10] }, { f: 7, v: [-11, -13, -20, -24] }],
+            C: [{ f: 1, v: [24, 19, 11, 9] }, { f: 2, v: [8, 7, 6] }, { f: 3, v: [5, 4, 3] }, { f: 4, v: [2, 1, 0] }, { f: 5, v: [-1, -2] }, { f: 6, v: [-3, -4, -5] }, { f: 7, v: [-6, -11, -19, -24] }]
+        };
+
+        const valueToPosMap = { D: {}, I: {}, S: {}, C: {} };
+
+        function initScales() {
+            ['D', 'I', 'S', 'C'].forEach(l => {
+                const container = document.getElementById(`labels-${l}`);
+                franjasData[l].forEach(fObj => {
+                    const baseTop = (fObj.f - 1) * (100 / 7);
+                    const h = 100 / 7;
+                    fObj.v.forEach((val, idx) => {
+                        const rel = ((idx + 0.5) / fObj.v.length) * h;
+                        const top = baseTop + rel;
+                        valueToPosMap[l][val] = top;
+                        const span = document.createElement('span');
+                        span.className = 'label-item';
+                        span.style.top = `${top}%`;
+                        span.innerText = val > 0 ? `+${val}` : val;
+                        container.appendChild(span);
+                    });
+                });
+            });
+        }
+
+        function getVPos(l, val) {
+            if (valueToPosMap[l][val] !== undefined) return valueToPosMap[l][val];
+            if (val > 24) return 2; if (val < -24) return 98;
+            for (let fObj of franjasData[l]) {
+                const max = Math.max(...fObj.v); const min = Math.min(...fObj.v);
+                if (val <= max && val >= min) {
+                    const range = max - min || 1; const factor = (max - val) / range;
+                    return ((fObj.f - 1) * (100/7)) + (factor * (100/7));
+                }
+            }
+            return ((val - 24) / -48) * 100;
+        }
+
+        function updateGraph() {
+            const dims = ['D', 'I', 'S', 'C'];
+            const coords = [];
+            const rect = document.querySelector('.graph-area').getBoundingClientRect();
+            const values = {};
+
+            dims.forEach((dim, i) => {
+                let val = parseInt(document.getElementById(`in-${dim}`).value) || 0;
+                if (val > 24) val = 24; if (val < -24) val = -24;
+                values[dim] = val;
+                const pos = getVPos(dim, val);
+                document.getElementById(`point-${dim}`).style.top = `${pos}%`;
+                document.getElementById(`val-${dim}`).innerText = val >= 0 ? `+${val}` : val;
+                coords.push({ x: i * (rect.width / 3), y: (pos / 100) * rect.height });
+            });
+
+            document.getElementById('path-line').setAttribute('d', coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' '));
+            runAnalysis(values);
+        }
+
+        function getFranja(l, val) {
+            for (let fObj of franjasData[l]) {
+                if (val <= Math.max(...fObj.v) && val >= Math.min(...fObj.v)) return fObj.f;
+            }
+            return val > 0 ? 1 : 7;
+        }
+
+        function runAnalysis(v) {
+            const letterContainer = document.getElementById('letter-results');
+            const argContainer = document.getElementById('profile-argument');
+            
+            const franjas = { D: getFranja('D', v.D), I: getFranja('I', v.I), S: getFranja('S', v.S), C: getFranja('C', v.C) };
+            
+            // 1. Análisis Breve por Letra (Representación del valor)
+            let letterHtml = '';
+            const labels = { D: 'Dominancia', I: 'Influencia', S: 'Estabilidad', C: 'Cumplimiento' };
+            const colors = { D: 'rose', I: 'amber', S: 'emerald', C: 'blue' };
+
+            Object.entries(v).forEach(([key, val]) => {
+                const f = franjas[key];
+                let level = "Medio";
+                if(f <= 3) level = "Alto";
+                if(f >= 5) level = "Bajo";
+
+                letterHtml += `
+                    <div class="p-3 border rounded-xl bg-slate-50 transition-all">
+                        <span class="factor-tag bg-${colors[key]}-600 text-white">${key}: ${labels[key]} (${level})</span>
+                        <p class="text-[11px] text-slate-600 font-medium leading-relaxed">${getFactorInterpretation(key, f, val)}</p>
+                    </div>
+                `;
+            });
+            letterContainer.innerHTML = letterHtml;
+
+            // 2. Argumentación del Perfil Automatizada
+            const sorted = Object.entries(v).sort((a,b) => b[1] - a[1]);
+            const primary = sorted[0][0];
+            const secondary = sorted[1][0];
+
+            let argHtml = `
+                <div class="space-y-4">
+                    <p class="font-bold text-base underline decoration-indigo-300 decoration-2 underline-offset-4 mb-2">
+                        Perfil Público: ${getProfileFullName(primary, secondary)}
+                    </p>
+                    <p class="italic text-indigo-800 mb-3">${getCoreDescription(primary, secondary, franjas)}</p>
+                    <p>${getDynamicArgument(v, franjas)}</p>
+                    
+                    <div class="mt-4 pt-4 border-t border-indigo-200 grid grid-cols-2 gap-4">
+                        <div>
+                            <span class="block text-[10px] font-black uppercase text-indigo-400">Ventaja Competitiva</span>
+                            <span class="text-xs font-bold text-slate-800">${getCompetitiveAdvantage(primary, secondary)}</span>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-black uppercase text-indigo-400">Área de Cuidado</span>
+                            <span class="text-xs font-bold text-slate-800">${getBlindSpot(primary, secondary)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            argContainer.innerHTML = argHtml;
+        }
+
+        function getFactorInterpretation(key, franja, val) {
+            const data = {
+                D: {
+                    high: "Busca activamente el control y resultados rápidos. Resuelve problemas bajo presión de forma asertiva.",
+                    mid: "Muestra iniciativa cuando es necesario, pero sabe cuándo ceder el control o colaborar.",
+                    low: "Prefiere un entorno de paz; es cooperativo y evita imponer su criterio sobre los demás."
+                },
+                I: {
+                    high: "Se comunica con entusiasmo y optimismo. Es persuasivo y valora mucho las conexiones sociales.",
+                    mid: "Es sociable y abierto, pero mantiene un equilibrio lógico en su comunicación.",
+                    low: "Se muestra reservado, reflexivo y prefiere comunicarse mediante datos o hechos objetivos."
+                },
+                S: {
+                    high: "Valora la consistencia y la armonía. Es un excelente oyente y prefiere ritmos de trabajo estables.",
+                    mid: "Posee una adaptabilidad moderada; puede manejar cambios si se le da un tiempo razonable.",
+                    low: "Busca la variedad y el cambio constante. Tiene un sentido de urgencia muy alto y se aburre con la rutina."
+                },
+                C: {
+                    high: "Prioriza la precisión y el orden. Sigue reglas y estándares para asegurar la calidad de todo lo que hace.",
+                    mid: "Valora la estructura, pero es flexible ante situaciones que requieren saltarse algún detalle menor.",
+                    low: "Prefiere la libertad de acción y el enfoque en el panorama general sobre los detalles minuciosos."
+                }
+            };
+            if(franja <= 3) return data[key].high;
+            if(franja >= 5) return data[key].low;
+            return data[key].mid;
+        }
+
+        function getProfileFullName(p, s) {
+            const names = {
+                'D': 'Liderazgo Impulsor', 'I': 'Relacional Persuasivo', 'S': 'Soporte Especializado', 'C': 'Rigor Analítico'
+            };
+            return `${names[p]} (${p}${s})`;
+        }
+
+        function getCoreDescription(p, s, f) {
+            if (p === 'D' && s === 'I') return "Un perfil carismático y orientado a metas que moviliza a otros mediante la acción y el entusiasmo.";
+            if (p === 'D' && s === 'C') return "Orientado a la eficiencia máxima; combina autoridad con un enfoque meticuloso en la ejecución.";
+            if (p === 'I' && s === 'D') return "Un comunicador energético que busca convencer a otros para alcanzar resultados ambiciosos.";
+            if (p === 'I' && s === 'S') return "Perfil cálido y empático que construye relaciones sólidas basadas en la confianza y la paciencia.";
+            if (p === 'S' && s === 'C') return "La personificación de la fiabilidad; trabaja de forma metódica, precisa y sin buscar el protagonismo.";
+            if (p === 'C' && s === 'S') return "Busca la perfección de forma tranquila y persistente; es el guardián de la calidad del equipo.";
+            return "Su conducta pública es un equilibrio dinámico que se adapta a las exigencias del entorno mediante sus rasgos dominantes.";
+        }
+
+        function getDynamicArgument(v, f) {
+            let str = "Analizando su comportamiento detectable: ";
+            
+            // Lógica de Ritmo
+            if (f.D <= 3 && f.S >= 5) str += "Su combinación de alta Dominancia y baja Estabilidad sugiere un ritmo de trabajo extremadamente rápido y una impaciencia natural por ver los resultados terminados. ";
+            else if (f.D >= 5 && f.S <= 3) str += "Su tendencia a la Estabilidad por encima de la Dominancia indica que prefiere la seguridad y el consenso antes de tomar decisiones arriesgadas. ";
+
+            // Lógica de Enfoque
+            if (f.I <= 3 && f.C >= 5) str += "Al ser la Influencia superior al Cumplimiento, usted prioriza el 'quién' sobre el 'cómo', usando su carisma para sortear obstáculos normativos. ";
+            else if (f.I >= 5 && f.C <= 3) str += "Su enfoque está claramente en la tarea y la exactitud; prefiere que los resultados hablen por sí mismos antes que recurrir a la persuasión personal. ";
+
+            return str;
+        }
+
+        function getCompetitiveAdvantage(p, s) {
+            const perks = {
+                'D': 'Velocidad en la toma de decisiones.', 'I': 'Capacidad de inspirar a grupos.',
+                'S': 'Paciencia y escucha activa superior.', 'C': 'Detección de errores invisibles para otros.'
+            };
+            return perks[p];
+        }
+
+        function getBlindSpot(p, s) {
+            const risks = {
+                'D': 'Puede parecer insensible o autoritario.', 'I': 'Falta de seguimiento a detalles técnicos.',
+                'S': 'Resistencia excesiva a cambios súbitos.', 'C': 'Tendencia a la parálisis por análisis.'
+            };
+            return risks[p];
+        }
+
+        function resetValues() {
+            document.getElementById('in-D').value = 0;
+            document.getElementById('in-I').value = 0;
+            document.getElementById('in-S').value = 0;
+            document.getElementById('in-C').value = 0;
+            updateGraph();
+        }
+
+        window.onload = () => { initScales(); updateGraph(); };
+    </script>
+</body>
+</html>
